@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 AI Music Studio — Criação Musical com a Tua Voz</title>
+    <meta name="description" content="Studio musical com IA que usa a tua própria voz. Funciona online e offline.">
+    <meta name="theme-color" content="#0f0c29">
+    <link rel="manifest" href="/Music_IA_Lito/manifest.json">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+    <div id="connStatus" class="conn-status online">🌐 Online</div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Modal de Erro -->
+    <div class="modal-overlay" id="error-modal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> AI Music Studio</h3>
+            </div>
+            <div class="modal-body">
+                <p id="error-message">Erro ao aceder ao microfone</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal-ok" id="btn-modal-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <header class="header">
+        <h1>🎵 AI Music Studio</h1>
+        <p>Criação musical com IA usando a tua própria voz</p>
+        <div class="badges">
+            <span class="badge cyan">🌐 InfinityFree Ready</span>
+            <span class="badge purple">📴 Offline Mode</span>
+            <span class="badge pink">🎤 Voice Clone</span>
+            <span class="badge green">🧠 AI Local</span>
+        </div>
+    </header>
+
+    <nav class="nav-tabs">
+        <button class="nav-tab active" data-section="recorder">
+            <span class="icon">🎤</span><span>Gravar</span>
+        </button>
+        <button class="nav-tab" data-section="sequencer">
+            <span class="icon">🎹</span><span>Sequenciador</span>
+        </button>
+        <button class="nav-tab" data-section="ai-studio">
+            <span class="icon">🧬</span><span>IA Studio</span>
+        </button>
+        <button class="nav-tab" data-section="library">
+            <span class="icon">📚</span><span>Biblioteca</span>
+        </button>
+        <button class="nav-tab" data-section="settings">
+            <span class="icon">⚙️</span><span>Definições</span>
+        </button>
+    </nav>
+
+    <main>
+        <!-- ===== GRAVAR ===== -->
+        <section id="recorder" class="section active">
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-cyan);">🎙️ Gravador de Voz</div>
+                <div class="recorder-visualizer"><canvas id="waveCanvas"></canvas></div>
+                <div class="recording-time" id="recordingTime">00:00.00</div>
+                <div class="recorder-controls">
+                    <button class="btn btn-record" id="btnRecord">🔴 Gravar</button>
+                    <button class="btn btn-stop" id="btnStop" disabled>⏹️ Parar</button>
+                    <button class="btn btn-play" id="btnPlayLast" disabled>▶️ Ouvir</button>
+                    <button class="btn btn-primary" id="btnSaveSample" disabled>💾 Guardar</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-purple);">🎛️ Efeitos em Tempo Real</div>
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
+                    <div>
+                        <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:6px;">Reverb</label>
+                        <input type="range" id="reverbAmount" min="0" max="100" value="20" style="width:100%;accent-color:var(--accent-purple);">
+                    </div>
+                    <div>
+                        <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:6px;">Delay</label>
+                        <input type="range" id="delayAmount" min="0" max="100" value="10" style="width:100%;accent-color:var(--accent-purple);">
+                    </div>
+                    <div>
+                        <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:6px;">Pitch Shift</label>
+                        <input type="range" id="pitchShift" min="-12" max="12" value="0" style="width:100%;accent-color:var(--accent-cyan);">
+                    </div>
+                    <div>
+                        <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:6px;">Compressor</label>
+                        <input type="range" id="compressor" min="0" max="100" value="30" style="width:100%;accent-color:var(--accent-green);">
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-pink);">🎸 Timbre Transfer (AI)</div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">Transforma a tua voz num instrumento musical usando IA neural.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-secondary" onclick="app.timbreTransfer('guitar')">🎸 Guitarra</button>
+                    <button class="btn btn-secondary" onclick="app.timbreTransfer('piano')">🎹 Piano</button>
+                    <button class="btn btn-secondary" onclick="app.timbreTransfer('synth')">🎛️ Sintetizador</button>
+                    <button class="btn btn-secondary" onclick="app.timbreTransfer('violin')">🎻 Violino</button>
+                    <button class="btn btn-secondary" onclick="app.timbreTransfer('flute')">🪈 Flauta</button>
+                </div>
+                <div id="timbreStatus" style="margin-top:12px;font-size:12px;color:var(--text-secondary);"></div>
+            </div>
+        </section>
+
+        <!-- ===== SEQUENCIADOR ===== -->
+        <section id="sequencer" class="section">
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-cyan);">🥁 Drum Machine</div>
+                <div class="transport-bar">
+                    <button class="btn btn-primary" id="seqPlay" style="padding:10px 20px;">▶️ Play</button>
+                    <button class="btn btn-stop" id="seqStop" style="padding:10px 20px;">⏹️ Stop</button>
+                    <div class="bpm-control">
+                        <label>BPM</label>
+                        <input type="number" id="bpmInput" value="120" min="60" max="200">
+                    </div>
+                </div>
+                <div class="sequencer-grid" id="drumGrid"></div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-purple);">🎹 Piano Roll (Melodia)</div>
+                <div style="background:rgba(0,0,0,0.2);border-radius:10px;padding:12px;overflow-x:auto;">
+                    <div id="pianoRoll" style="min-width:600px;height:200px;position:relative;"></div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="app.generateMelody()">✨ Gerar Melodia (IA)</button>
+                    <button class="btn btn-secondary" onclick="app.clearPianoRoll()">🗑️ Limpar</button>
+                    <button class="btn btn-secondary" onclick="app.exportMidi()">📥 Exportar MIDI</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== IA STUDIO (Letras + Prompt + Voz + Geração) ===== -->
+        <section id="ai-studio" class="section">
+            <!-- Voice Clone -->
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-pink);">🧬 Voice Clone — Clona a Tua Voz</div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Grava 10-30 segundos da tua voz a falar ou cantar. A IA vai aprender o teu timbre e poderás usá-lo para gerar música.</p>
+                <div class="ai-panel">
+                    <div class="ai-panel-title">📊 Estado do Modelo</div>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+                        <span class="ai-status ready" id="voiceCloneStatus">✅ Pronto para treinar</span>
+                        <span style="font-size:12px;color:var(--text-secondary);">Amostras guardadas: <b id="sampleCount">0</b></span>
+                    </div>
+                    <div class="progress-bar" id="trainingProgress" style="display:none;"><div class="progress-fill" id="trainingFill"></div></div>
+                    <div id="trainingStatus" style="font-size:12px;color:var(--text-secondary);margin-top:8px;"></div>
+                </div>
+                <div style="display:flex;gap:12px;margin:16px 0;flex-wrap:wrap;">
+                    <button class="btn btn-primary" id="btnTrainVoice" onclick="app.trainVoiceClone()">🧠 Treinar Voice Clone</button>
+                    <button class="btn btn-secondary" onclick="app.clearVoiceModel()">🗑️ Reset Modelo</button>
+                </div>
+            </div>
+
+            <!-- Gerar Voz com IA -->
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-purple);">🎤 Gerar Voz com IA</div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">Escreve o texto/letra e a IA vai "cantar" com a tua voz clonada ou com voz sintetizada melhorada.</p>
+                <textarea id="ttsInput" rows="4" placeholder="Escreve aqui a letra da música..." style="margin-bottom:12px;"></textarea>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="app.generateVoice()">🎵 Gerar com Minha Voz</button>
+                    <button class="btn btn-secondary" onclick="app.generateVoice('default')">🔊 Voz Sintetizada</button>
+                </div>
+                <div id="ttsOutput" style="margin-top:16px;"></div>
+            </div>
+
+            <!-- ===== LETRAS + PROMPT + ESTILOS (UNIFICADO) ===== -->
+            <div class="card" style="border: 2px solid rgba(0,255,136,0.3);">
+                <div class="card-title" style="color: var(--accent-green);">
+                    <i class="fas fa-magic"></i> 🎼 Criar Música com Letra e IA
+                </div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">
+                    Cola a tua letra, descreve a música que queres, escolhe o estilo e a IA gera automaticamente!
+                </p>
+
+                <!-- Campo de Letra -->
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:12px;color:var(--accent-yellow);display:block;margin-bottom:6px;font-weight:600;">
+                        <i class="fas fa-align-left"></i> Letra da Música
+                    </label>
+                    <textarea id="lyrics-input" rows="6" placeholder="Cole aqui a letra da música...
+
+[Verso 1]
+Hoje acordei com um sonho na cabeça...
+
+[Refrão]
+Voa, voa, alto sem parar..."></textarea>
+                </div>
+
+                <!-- Campo de Prompt -->
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:12px;color:var(--accent-cyan);display:block;margin-bottom:6px;font-weight:600;">
+                        <i class="fas fa-comment-dots"></i> Descrição / Prompt da Música (opcional — se deixares vazio, a IA analisa a letra)
+                    </label>
+                    <textarea id="ia-prompt" rows="3" placeholder="Exemplo: Cria uma música romântica de Kizomba suave com piano, violão e bateria acústica. Mood: amor, paixão, praia ao pôr do sol."></textarea>
+                </div>
+
+                <!-- Seleção de Estilo -->
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:12px;color:var(--accent-pink);display:block;margin-bottom:8px;font-weight:600;">
+                        <i class="fas fa-music"></i> Estilo Musical
+                    </label>
+                    <div class="style-grid" id="styleGrid">
+                        <button class="style-btn active" data-style="kizomba" onclick="app.selectStyle(this)">
+                            <span class="style-icon">💃</span>
+                            <span class="style-name">Kizomba</span>
+                            <span class="style-bpm">90 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="pop" onclick="app.selectStyle(this)">
+                            <span class="style-icon">🎤</span>
+                            <span class="style-name">Pop</span>
+                            <span class="style-bpm">120 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="reggae" onclick="app.selectStyle(this)">
+                            <span class="style-icon">🌴</span>
+                            <span class="style-name">Reggae</span>
+                            <span class="style-bpm">75 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="slow" onclick="app.selectStyle(this)">
+                            <span class="style-icon">🌙</span>
+                            <span class="style-name">Slow</span>
+                            <span class="style-bpm">65 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="gospel" onclick="app.selectStyle(this)">
+                            <span class="style-icon">🙏</span>
+                            <span class="style-name">Gospel</span>
+                            <span class="style-bpm">85 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="afro-love" onclick="app.selectStyle(this)">
+                            <span class="style-icon">❤️</span>
+                            <span class="style-name">Afro Love</span>
+                            <span class="style-bpm">95 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="afro-beat" onclick="app.selectStyle(this)">
+                            <span class="style-icon">🥁</span>
+                            <span class="style-name">Afro Beat</span>
+                            <span class="style-bpm">110 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="romantica" onclick="app.selectStyle(this)">
+                            <span class="style-icon">🌹</span>
+                            <span class="style-name">Romântica</span>
+                            <span class="style-bpm">70 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="jazz" onclick="app.selectStyle(this)">
+                            <span class="style-icon">🎷</span>
+                            <span class="style-name">Jazz</span>
+                            <span class="style-bpm">90 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="rock" onclick="app.selectStyle(this)">
+                            <span class="style-icon">🎸</span>
+                            <span class="style-name">Rock</span>
+                            <span class="style-bpm">130 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="eletronica" onclick="app.selectStyle(this)">
+                            <span class="style-icon">🎛️</span>
+                            <span class="style-name">Eletrónica</span>
+                            <span class="style-bpm">128 BPM</span>
+                        </button>
+                        <button class="style-btn" data-style="lofi" onclick="app.selectStyle(this)">
+                            <span class="style-icon">☕</span>
+                            <span class="style-name">Lo-Fi</span>
+                            <span class="style-bpm">75 BPM</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mood e Tom -->
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px;">
+                    <div>
+                        <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:6px;">Mood / Emoção</label>
+                        <select id="moodSelect">
+                            <option value="happy">😊 Alegre</option>
+                            <option value="sad">😢 Melancólico</option>
+                            <option value="energetic">⚡ Energético</option>
+                            <option value="calm">🌊 Calmo</option>
+                            <option value="mysterious">🌙 Misterioso</option>
+                            <option value="romantic">❤️ Romântico</option>
+                            <option value="passionate">🔥 Apaixonado</option>
+                            <option value="spiritual">🙏 Espiritual</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:6px;">Tom / Key</label>
+                        <select id="keySelect">
+                            <option value="C">Dó (C)</option>
+                            <option value="G">Sol (G)</option>
+                            <option value="D">Ré (D)</option>
+                            <option value="A">Lá (A)</option>
+                            <option value="E">Mi (E)</option>
+                            <option value="F">Fá (F)</option>
+                            <option value="Am">Lá menor (Am)</option>
+                            <option value="Em">Mi menor (Em)</option>
+                            <option value="Dm">Ré menor (Dm)</option>
+                            <option value="Bm">Si menor (Bm)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Duração -->
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:6px;">Duração</label>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="duration-btn active" data-duration="30" onclick="app.selectDuration(this)">30s</button>
+                        <button class="duration-btn" data-duration="60" onclick="app.selectDuration(this)">1 min</button>
+                        <button class="duration-btn" data-duration="120" onclick="app.selectDuration(this)">2 min</button>
+                        <button class="duration-btn" data-duration="180" onclick="app.selectDuration(this)">3 min</button>
+                    </div>
+                </div>
+
+                <!-- Presets rápidos -->
+                <div class="prompt-presets" style="margin-bottom:16px;">
+                    <span>Presets:</span>
+                    <button class="preset-btn" onclick="app.loadPromptPreset('kizomba')">💃 Kizomba</button>
+                    <button class="preset-btn" onclick="app.loadPromptPreset('afro-love')">❤️ Afro Love</button>
+                    <button class="preset-btn" onclick="app.loadPromptPreset('gospel')">🙏 Gospel</button>
+                    <button class="preset-btn" onclick="app.loadPromptPreset('reggae')">🌴 Reggae</button>
+                    <button class="preset-btn" onclick="app.loadPromptPreset('romantica')">🌹 Romântica</button>
+                    <button class="preset-btn" onclick="app.loadPromptPreset('slow')">🌙 Slow</button>
+                    <button class="preset-btn" onclick="app.loadPromptPreset('pop')">🎤 Pop</button>
+                    <button class="preset-btn" onclick="app.loadPromptPreset('afro-beat')">🥁 Afro Beat</button>
+                </div>
+
+                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="app.analyzeAndGenerate()" style="flex:1;min-width:200px;">
+                        <i class="fas fa-magic"></i> ✨ Analisar Letra & Gerar Música
+                    </button>
+                    <button class="btn btn-secondary" onclick="app.generateMusicFromPrompt()">
+                        <i class="fas fa-bolt"></i> Gerar Só pelo Prompt
+                    </button>
+                    <button class="btn btn-secondary" onclick="app.clearAllFields()">
+                        <i class="fas fa-trash"></i> Limpar
+                    </button>
+                </div>
+
+                <div id="prompt-result" style="margin-top:16px;"></div>
+
+                <!-- Player para música gerada -->
+                <div id="prompt-player" style="display:none;margin-top:16px;padding:16px;background:rgba(0,0,0,0.2);border-radius:12px;border:1px solid var(--border);">
+                    <h4 style="color:var(--accent-cyan);margin-bottom:12px;"><i class="fas fa-music"></i> Música Gerada</h4>
+                    <div style="height:60px;background:rgba(0,0,0,0.3);border-radius:8px;margin-bottom:12px;overflow:hidden;">
+                        <canvas id="prompt-waveform-canvas" style="width:100%;height:100%;"></canvas>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <button class="sample-btn" onclick="app.playPromptMusic()" title="Tocar"><i class="fas fa-play"></i></button>
+                        <button class="sample-btn" onclick="app.pausePromptMusic()" title="Pausar"><i class="fas fa-pause"></i></button>
+                        <button class="sample-btn" onclick="app.stopPromptMusic()" title="Parar"><i class="fas fa-stop"></i></button>
+                        <div style="flex:1;min-width:150px;">
+                            <div class="progress-bar" id="prompt-progress-bar" style="cursor:pointer;" onclick="app.seekPromptMusic(event)">
+                                <div class="progress-fill" id="prompt-progress-fill" style="width:0%;"></div>
+                            </div>
+                            <span id="prompt-time" style="font-size:11px;color:var(--text-secondary);font-family:monospace;">00:00 / 00:00</span>
+                        </div>
+                        <button class="sample-btn" onclick="app.downloadPromptMusic()" title="Download"><i class="fas fa-download"></i></button>
+                        <button class="sample-btn" onclick="app.savePromptMusic()" title="Guardar na Biblioteca"><i class="fas fa-save"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Análise da Letra -->
+            <div class="card" style="border: 2px solid rgba(251,191,36,0.3);">
+                <div class="card-title" style="color: #fbbf24;">
+                    <i class="fas fa-chart-bar"></i> Análise da Letra
+                </div>
+                <div id="lyrics-analysis" style="display:none;"></div>
+                <div id="lyrics-analysis-placeholder" style="text-align:center;color:var(--text-secondary);padding:20px;">
+                    <i class="fas fa-music" style="font-size:2rem;margin-bottom:10px;display:block;color:var(--text-muted);"></i>
+                    <p>Cola uma letra acima e clica em "Analisar Letra & Gerar Música" para ver a análise e criar música!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== BIBLIOTECA ===== -->
+        <section id="library" class="section">
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-orange);">📚 Biblioteca de Samples</div>
+                <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+                    <button class="filter-btn active" onclick="app.filterLibrary('all')">Todas</button>
+                    <button class="filter-btn" onclick="app.filterLibrary('voice')">Gravações</button>
+                    <button class="filter-btn" onclick="app.filterLibrary('ia')">IA Geradas</button>
+                    <button class="filter-btn" onclick="app.filterLibrary('sequencia')">Sequências</button>
+                </div>
+                <div class="library-search" style="position:relative;margin-bottom:16px;">
+                    <i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);"></i>
+                    <input type="text" id="library-search" placeholder="Procurar músicas..." oninput="app.searchLibrary(this.value)" style="padding-left:36px;">
+                </div>
+                <div class="samples-list" id="samplesList">
+                    <p style="text-align:center;color:var(--text-secondary);padding:40px 20px;">🎵 Ainda não tens samples guardados.<br><span style="font-size:12px;">Grava a tua voz na secção "Gravar" para começar!</span></p>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-green);">📂 Projetos Salvos</div>
+                <div id="projectsList"><p style="text-align:center;color:var(--text-secondary);padding:20px;">💾 Nenhum projeto guardado ainda.</p></div>
+                <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="app.saveProject()">💾 Guardar Projeto Atual</button>
+                    <button class="btn btn-secondary" onclick="app.exportProject()">📥 Exportar WAV</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== DEFINIÇÕES ===== -->
+        <section id="settings" class="section">
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-cyan);">⚙️ Definições de Áudio</div>
+                <div class="setting-row">
+                    <div><div class="setting-label">🎧 Latência de Áudio</div><div class="setting-desc">Tamanho do buffer (menor = menos latência)</div></div>
+                    <select id="bufferSize">
+                        <option value="256">256 samples (baixa)</option>
+                        <option value="512">512 samples</option>
+                        <option value="1024" selected>1024 samples (padrão)</option>
+                        <option value="2048">2048 samples (estável)</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">📡 Taxa de Amostragem</div><div class="setting-desc">Qualidade da gravação</div></div>
+                    <select id="sampleRate">
+                        <option value="44100">44.1 kHz (CD)</option>
+                        <option value="48000" selected>48 kHz (padrão)</option>
+                        <option value="96000">96 kHz (alta)</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">🔊 Normalização Automática</div><div class="setting-desc">Ajusta o volume após gravar</div></div>
+                    <div class="toggle active" id="toggleNormalize" onclick="this.classList.toggle('active')"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-purple);">🧠 Definições de IA</div>
+                <div class="setting-row">
+                    <div><div class="setting-label">🚀 Modo de Inferência</div><div class="setting-desc">Velocidade vs Qualidade</div></div>
+                    <select id="inferenceMode">
+                        <option value="fast">⚡ Rápido (WebGL)</option>
+                        <option value="balanced" selected>⚖️ Equilibrado</option>
+                        <option value="quality">🎯 Qualidade (WASM)</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">💾 Cache de Modelos</div><div class="setting-desc">Guardar modelos AI localmente</div></div>
+                    <div class="toggle active" id="toggleCache" onclick="this.classList.toggle('active')"></div>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">🔄 Sincronização Cloud</div><div class="setting-desc">Sincronizar projetos com servidor</div></div>
+                    <div class="toggle" id="toggleCloud" onclick="this.classList.toggle('active')"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="color: var(--accent-green);">📴 Modo Offline</div>
+                <div class="setting-row">
+                    <div><div class="setting-label">📲 Instalar App (PWA)</div><div class="setting-desc">Adicionar à tela inicial para uso offline</div></div>
+                    <button class="btn btn-primary" id="btnInstall" style="padding:8px 16px;font-size:12px;">📲 Instalar</button>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">🗑️ Limpar Cache Local</div><div class="setting-desc">Apagar todos os dados guardados</div></div>
+                    <button class="btn btn-secondary" onclick="app.clearCache()" style="padding:8px 16px;font-size:12px;">🗑️ Limpar</button>
+                </div>
+                <div style="margin-top:12px;padding:12px;background:rgba(0,255,136,0.05);border-radius:10px;border:1px solid rgba(0,255,136,0.15);">
+                    <div style="font-size:12px;color:var(--accent-green);font-weight:600;">📴 Estado Offline</div>
+                    <div id="offlineStatus" style="font-size:12px;color:var(--text-secondary);margin-top:4px;">A aplicação está pronta para funcionar offline. Os modelos AI serão descarregados no primeiro uso.</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="color: var(--text-secondary);">ℹ️ Sobre</div>
+                <div style="font-size:13px;color:var(--text-secondary);line-height:1.8;">
+                    <p><b>AI Music Studio v3.0</b></p>
+                    <p>Criado para InfinityFree — Funciona 100% no browser</p>
+                    <p>Tecnologias: Web Audio API, TensorFlow.js, WebAssembly, Service Workers</p>
+                    <p style="margin-top:8px;color:#666;">💡 Dica: Grava a tua voz, treina o modelo de IA e cria músicas únicas!</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">🎵 AI Music Studio v3.0 — Criação Musical com IA | Offline First | Voice Clone | Prompt AI</footer>
+
+    <!-- Scripts -->
+    <script src="/Music_IA_Lito/js/utils/storage.js"></script>
+    <script src="/Music_IA_Lito/js/utils/audio-utils.js"></script>
+    <script src="/Music_IA_Lito/js/audio-engine.js"></script>
+    <script src="/Music_IA_Lito/js/recorder.js"></script>
+    <script src="/Music_IA_Lito/js/sequencer.js"></script>
+    <script src="/Music_IA_Lito/js/ai-models/voice-clone.js"></script>
+    <script src="/Music_IA_Lito/js/ai-models/timbre-transfer.js"></script>
+    <script src="/Music_IA_Lito/js/ai-models/melody-gen.js"></script>
+    <script src="/Music_IA_Lito/js/offline/sw-register.js"></script>
+    <script src="/Music_IA_Lito/js/app.js"></script>
+</body>
+</html>
